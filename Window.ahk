@@ -2,19 +2,23 @@ class YunitWindow
 {
 	__new(instance)
 	{
-		global YunitWindowTitle, YunitWindowEntries, YunitWindowStatusBar
-		width := 500
-		height := 400
+		; global YunitWindowTitle:='', YunitWindowEntries:='', YunitWindowStatusBar:=''
+		width := 800
+		height := 600
 		MyGui := Gui(,"YUnit Output")
 		MyGui.SetFont("s16", "Arial")
 		MyGui.Add("Text", "x10 y1 h30 vYunitWindowTitle Center", "Test Results")
 		
 		hImageList := IL_Create()
-		IL_Add(hImageList,"shell32.dll",132) ;red X
-		IL_Add(hImageList,"shell32.dll",78) ;yellow triangle with exclamation mark
-		IL_Add(hImageList,"shell32.dll",147) ;green up arrow
-		IL_Add(hImageList,"shell32.dll",135) ;two sheets of paper
-		this.icons := {fail: "Icon1", issue: "Icon2", pass: "Icon3", detail: "Icon4"}
+		this.icons := {
+			fail:    "Icon" IL_Add(hImageList, "shell32.dll", 132), ; red X
+			issue:   "Icon" IL_Add(hImageList, "shell32.dll", 78),  ; yellow triangle with exclamation mark
+			pass:    "Icon" IL_Add(hImageList, "shell32.dll", 301), ; green checkmark
+			file:    'Icon' IL_Add(hImageList, "shell32.dll", 69),  ; file and arrow
+			what:    'Icon' IL_Add(hImageList, "shell32.dll", 135), ; two sheets of paper
+			extra:   'Icon' IL_Add(hImageList, "shell32.dll", 135), ; two sheets of paper
+			message: 'Icon' IL_Add(hImageList, "shell32.dll", 135), ; two sheets of paper
+		}
 		
 		MyGui.SetFont("s10")
 		this.tv := MyGui.Add("TreeView","x10 y30 w" . (width-20) . " h" . (height-60) . " vYunitWindowEntries")
@@ -41,15 +45,20 @@ class YunitWindow
 	
 	Update(Category, TestName, Result)
 	{
+		static detail_icons := [this.icons.file, this.icons.what, this.icons.extra, this.icons.message]
+		
 		If !this.Categories.Has(Category)
 			this.AddCategories(Category)
 		Parent := this.Categories[Category]
 		if Result is Error
 		{
-			this.tests.fail := this.tests.fail + 1
-			hChildNode := this.tv.Add(TestName,Parent,this.icons.fail)
-			str := "Line #" result.line ": " result.message " (" result.file ")"
-			this.tv.Add(str,hChildNode,this.icons.detail)
+			this.tests.fail += 1
+			hChildNode := this.tv.Add(TestName,Parent,this.icons.fail ' Expand')
+			; str := "Line #" result.line ": " result.Message " (" result.File ")"
+			detail_strings := ["(" result.line ") File: " result.File, 'What: ' result.What, 'Sepecifically: ' result.Extra, 'Message: ' result.Message]
+			for str in detail_strings
+				this.tv.Add(str,hChildNode, detail_icons[A_Index])
+			
 			this.gui["YunitWindowStatusBar"].Opt("+BackgroundRed")
 			key := category
 			pos := 1
@@ -63,12 +72,12 @@ class YunitWindow
 		}
 		Else 
 		{
-			this.tests.pass := this.tests.pass + 1
-			this.tv.Add(TestName,Parent,this.icons.pass)
+			this.tests.pass += 1
+			this.tv.Add(TestName,Parent,this.icons.pass ' Expand')
 		}
 		str := "Number of tests: " . this.tests.fail + this.tests.pass . " ( " . this.tests.fail . " failed / " . this.tests.pass . " passed)"
 		this.gui["YunitWindowStatusBar"].text := str
-		this.tv.Modify(this.tv.GetNext(), "VisFirst")   ;// scroll the treeview back to the top
+		this.tv.Modify(this.tv.GetNext(), "VisFirst Expand")   ;// scroll the treeview back to the top
 	}
 	
 	AddCategories(Categories)
@@ -80,7 +89,7 @@ class YunitWindow
 		{
 			Category .= (Category == "" ? "" : ".") v
 			If (!this.Categories.Has(Category))
-				this.Categories[Category] := this.tv.Add(v, Parent, this.icons.pass)
+				this.Categories[Category] := this.tv.Add(v, Parent, this.icons.pass ' Expand')
 			Parent := this.Categories[Category]
 		}
 	}
